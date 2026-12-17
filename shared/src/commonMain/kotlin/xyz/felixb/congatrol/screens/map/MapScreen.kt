@@ -89,6 +89,10 @@ import congatrol.shared.generated.resources.ic_stop
 import congatrol.shared.generated.resources.ic_warning
 import congatrol.shared.generated.resources.ic_water
 import congatrol.shared.generated.resources.ic_zone
+import congatrol.shared.generated.resources.map_change_accept
+import congatrol.shared.generated.resources.map_change_body
+import congatrol.shared.generated.resources.map_change_reject
+import congatrol.shared.generated.resources.map_change_title
 import congatrol.shared.generated.resources.map_edit_rooms
 import congatrol.shared.generated.resources.map_empty
 import congatrol.shared.generated.resources.map_recenter
@@ -156,6 +160,8 @@ fun MapScreen(
         onFan = viewModel::onFan,
         onWater = viewModel::onWater,
         onSaveAddress = viewModel::onSaveAddress,
+        onAcceptMapChange = viewModel::onAcceptMapChange,
+        onRejectMapChange = viewModel::onRejectMapChange,
         modifier = modifier,
         bottomInset = bottomInset,
     )
@@ -186,6 +192,8 @@ fun MapScreenContent(
     onFan: (String) -> Unit,
     onWater: (String) -> Unit,
     onSaveAddress: (String) -> Unit,
+    onAcceptMapChange: () -> Unit,
+    onRejectMapChange: () -> Unit,
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
 ) {
@@ -210,6 +218,9 @@ fun MapScreenContent(
                     AnimatedVisibility(visible = state.error != null, enter = NoticeEnter, exit = NoticeExit) { Notice(error) }
                     AnimatedVisibility(visible = state.failed, enter = NoticeEnter, exit = NoticeExit) {
                         Notice(stringResource(Res.string.command_failed))
+                    }
+                    AnimatedVisibility(visible = state.mapChangePending, enter = NoticeEnter, exit = NoticeExit) {
+                        MapChangeCard(onAccept = onAcceptMapChange, onReject = onRejectMapChange)
                     }
                     MapCard(
                         state = state,
@@ -321,6 +332,36 @@ private fun Notice(
         ) {
             Icon(painterResource(Res.drawable.ic_warning), contentDescription = null, modifier = Modifier.size(22.dp))
             Text(text, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/**
+ * The robot holds a new map until it is accepted or rejected, and may show no rooms till then:
+ * the one thing that can be done about it, as the robot's own web interface offers it.
+ */
+@Composable
+private fun MapChangeCard(
+    onAccept: () -> Unit,
+    onReject: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    CongatrolCard(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(Res.string.map_change_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(Res.string.map_change_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = onReject, modifier = Modifier.weight(1f).testTag("map_change_reject")) {
+                    Text(stringResource(Res.string.map_change_reject), maxLines = 1)
+                }
+                Button(onClick = onAccept, modifier = Modifier.weight(1f).testTag("map_change_accept")) {
+                    Text(stringResource(Res.string.map_change_accept), maxLines = 1)
+                }
+            }
         }
     }
 }
@@ -668,6 +709,33 @@ internal fun MapScreenContentPreview() {
                 onFan = {},
                 onWater = {},
                 onSaveAddress = {},
+                onAcceptMapChange = {},
+                onRejectMapChange = {},
+            )
+        }
+    }
+}
+
+@PreviewCongatrol
+@Preview
+@Composable
+internal fun MapScreenMapChangePreview() {
+    CongatrolTheme {
+        CongatrolBackground {
+            MapScreenContent(
+                state = sampleMapReady(DemoRobotApi.sampleMap(), mapChangePending = true),
+                onMode = {},
+                onMapTap = {},
+                onDraw = { _, _ -> },
+                onConfirm = {},
+                roomActions = RoomActions(),
+                onStop = {},
+                onDock = {},
+                onFan = {},
+                onWater = {},
+                onSaveAddress = {},
+                onAcceptMapChange = {},
+                onRejectMapChange = {},
             )
         }
     }

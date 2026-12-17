@@ -86,6 +86,8 @@ sealed interface MapUiState {
         /** Whether the robot lets its rooms be split and joined, and whether it lets them be named. */
         val canDivideRooms: Boolean,
         val canRenameRooms: Boolean,
+        /** The robot holds a new map until it is accepted or rejected, and may show no rooms till then. */
+        val mapChangePending: Boolean,
         val selectedRooms: ImmutableSet<String>,
         /** The zone drawn so far, in cells. */
         val zone: Rect?,
@@ -175,6 +177,7 @@ class MapViewModel(
             mode = mode,
             canDivideRooms = canDivide,
             canRenameRooms = canRename,
+            mapChangePending = robot.mapChangePending,
             selectedRooms = selection.rooms.filter { it in rooms }.toImmutableSet(),
             zone = selection.zone,
             cut = selection.cut,
@@ -280,6 +283,12 @@ class MapViewModel(
         name: String,
     ) = command(then = Selection(mode = MapMode.Edit)) { repository.renameRoom(id, name) }
 
+    /** Takes the new map the robot is waiting to have confirmed. */
+    fun onAcceptMapChange() = command { repository.acceptMapChange() }
+
+    /** Turns the new map down; the robot goes on with the one it had. */
+    fun onRejectMapChange() = command { repository.rejectMapChange() }
+
     fun onStop() = command { repository.stop() }
 
     fun onDock() = command { repository.dock() }
@@ -317,6 +326,7 @@ class MapViewModel(
 internal fun sampleMapReady(
     map: RobotMap?,
     mode: MapMode = MapMode.View,
+    mapChangePending: Boolean = false,
 ): MapUiState.Ready =
     MapUiState.Ready(
         name = "Rosie",
@@ -329,6 +339,7 @@ internal fun sampleMapReady(
         mode = mode,
         canDivideRooms = true,
         canRenameRooms = true,
+        mapChangePending = mapChangePending,
         selectedRooms = if (mode.showsRooms) persistentSetOf("2") else persistentSetOf(),
         zone = null,
         cut = null,
