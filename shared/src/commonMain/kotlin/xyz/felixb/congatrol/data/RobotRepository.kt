@@ -89,6 +89,11 @@ data class RobotSnapshot(
     val capabilities: Set<String>,
     val fanPresets: List<String>,
     val waterPresets: List<String>,
+    /**
+     * The robot holds a new map until it is accepted or rejected, and may show no rooms until then.
+     * Always false for a robot that has no `PendingMapChangeHandlingCapability`.
+     */
+    val mapChangePending: Boolean = false,
 )
 
 /**
@@ -197,11 +202,13 @@ class RobotRepository(
             var state: RobotState? = null
             var map: RobotMap? = null
             var mapPushed: TimeMark? = null
+            var mapChangePending = false
 
             suspend fun publish() {
                 val known = setup ?: return
                 val current = state ?: return
-                send(Connection.Connected(address, RobotSnapshot(current, map, known.capabilities, known.fanPresets, known.waterPresets)))
+                val snapshot = RobotSnapshot(current, map, known.capabilities, known.fanPresets, known.waterPresets, mapChangePending)
+                send(Connection.Connected(address, snapshot))
             }
             launch {
                 listen(address, "robot/state/attributes/sse") { pushed ->
@@ -242,10 +249,14 @@ class RobotRepository(
                             } else {
                                 null
                             }
+                        // Asked with the map, since that is what it is about; and not a reason to call
+                        // the robot unreachable when only this answer is missing.
+                        val pending = if (wanted && PENDING_MAP_CHANGE in known.capabilities) readMapChangePending(address) else null
                         lock.withLock {
                             setup = known
                             state = read
                             asked?.let { map = it }
+                            pending?.let { mapChangePending = it }
                             publish()
                         }
                         read
@@ -444,6 +455,19 @@ class RobotRepository(
             put("name", name.trim().take(NAME_MAX_LENGTH))
         }
 
+    /** Whether the robot at [address] waits for a new map to be accepted or rejected; null when it does not say. */
+    private suspend fun readMapChangePending(address: String): Boolean? =
+        attempt {
+            val answer = api.get(address, "robot/capabilities/$PENDING_MAP_CHANGE").jsonObject
+            answer["pending"]?.jsonPrimitive?.booleanOrNull
+        }.getOrNull()
+
+    /** Makes the map the robot is waiting to have confirmed its own. */
+    suspend fun acceptMapChange(): Result<Unit> = editRooms(PENDING_MAP_CHANGE) { put("action", "accept") }
+
+    /** Throws that map away; the robot goes on with the one it had. */
+    suspend fun rejectMapChange(): Result<Unit> = editRooms(PENDING_MAP_CHANGE) { put("action", "reject") }
+
     /**
      * A command that changes the map while the robot stands still — which is when the map is
      * otherwise hardly read. A robot may take a moment to redraw it, so the next few readings
@@ -510,6 +534,7 @@ class RobotRepository(
         const val WIFI = "WifiConfigurationCapability"
         const val SEGMENT_EDIT = "MapSegmentEditCapability"
         const val SEGMENT_RENAME = "MapSegmentRenameCapability"
+        const val PENDING_MAP_CHANGE = "PendingMapChangeHandlingCapability"
 
         /** With a reading every two seconds, this follows the map for some ten seconds after an edit. */
         const val MAP_READS_AFTER_EDIT = 5

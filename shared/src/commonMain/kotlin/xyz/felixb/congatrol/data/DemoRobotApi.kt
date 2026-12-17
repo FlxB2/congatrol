@@ -29,9 +29,12 @@ import kotlin.time.TimeSource
 /**
  * A robot that is not there: an invented flat of three rooms and a robot on its dock that takes
  * every command and says it is doing it. For previews, the desktop window and a `demo` launch —
- * and so the app can be looked at without a robot in the house.
+ * and so the app can be looked at without a robot in the house. With [mapChangePending] it starts
+ * out holding a new map that has to be accepted or rejected, as a real robot sometimes does.
  */
-class DemoRobotApi : RobotApi {
+class DemoRobotApi(
+    private var mapChangePending: Boolean = false,
+) : RobotApi {
     private var status = "docked"
     private var fan = "medium"
     private var water = "low"
@@ -114,6 +117,7 @@ class DemoRobotApi : RobotApi {
                         }
                     }
                 }
+            "robot/capabilities/PendingMapChangeHandlingCapability" -> buildJsonObject { put("pending", mapChangePending) }
             "robot/capabilities/SpeakerVolumeControlCapability" -> buildJsonObject { put("volume", volume) }
             "robot/capabilities/CarpetModeControlCapability" -> buildJsonObject { put("enabled", carpet) }
             "robot/capabilities/DoNotDisturbCapability" ->
@@ -165,6 +169,12 @@ class DemoRobotApi : RobotApi {
             "SpeakerVolumeControlCapability" -> volume = body["value"]?.jsonPrimitive?.intOrNull ?: volume
             "CarpetModeControlCapability" -> carpet = action == "enable"
             "DoNotDisturbCapability" -> quiet = body["enabled"]?.jsonPrimitive?.booleanOrNull ?: quiet
+            "PendingMapChangeHandlingCapability" ->
+                when (action) {
+                    // The invented flat has only the one map, so either way it stays as it is.
+                    "accept", "reject" -> mapChangePending = false
+                    else -> throw IllegalArgumentException("demo robot cannot $action a map change")
+                }
             "MapSegmentRenameCapability" -> room(body, "segment_id").name = body["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
             "MapSegmentEditCapability" ->
                 when (action) {
@@ -427,6 +437,7 @@ class DemoRobotApi : RobotApi {
                 "MapSegmentEditCapability",
                 "MapSegmentRenameCapability",
                 "MapSegmentationCapability",
+                "PendingMapChangeHandlingCapability",
                 "SpeakerVolumeControlCapability",
                 "WaterUsageControlCapability",
                 "WifiConfigurationCapability",

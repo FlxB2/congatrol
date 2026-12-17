@@ -96,6 +96,11 @@ Congatrol is only the remote control; Congatudo does the real work. Set that up 
    has to be on the same network. The address is kept on the device; nothing is preconfigured,
    and it can be changed later under Robot › Connection.
 
+   On **Android 17 and newer** the app first asks to "find, connect to and determine the relative
+   position of nearby devices". Allow it: that is the `ACCESS_LOCAL_NETWORK` permission, and
+   without it Android blocks the app from reaching anything on your home network, the robot
+   included. If you said no, turn it on under Settings › Apps › Congatrol › Permissions.
+
 The app then shows what Congatudo reports the robot can do, and hides the rest.
 
 Congatudo serves plain HTTP only, and so the app speaks plain HTTP to it. Keep the robot on a

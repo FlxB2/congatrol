@@ -5,6 +5,13 @@
     <uses-permission android:name="android.permission.INTERNET"/>
 
     <!--
+      Android 17 blocks an app that targets it from every address on the local network, the robot
+      included, until the user allows it (asked for in MainActivity). Older Android grants it
+      implicitly and ignores the line.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+
+    <!--
       Cleartext on purpose: the robot's own web server speaks plain HTTP and nothing else, and it
       is only ever reached on the local network.
     -->
