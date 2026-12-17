@@ -52,6 +52,10 @@
     <string name="confirm_go_to">Go here</string>
     <string name="map_description">Map. Rooms: %1$s</string>
     <string name="map_edit_rooms">Edit rooms</string>
+    <string name="map_change_title">The robot has a new map</string>
+    <string name="map_change_body">It is waiting for you to accept or reject it. Until you do, it may show no rooms, and they cannot be picked or edited.</string>
+    <string name="map_change_accept">Accept</string>
+    <string name="map_change_reject">Reject</string>
     <string name="hint_edit">Tap a room, or two to join them</string>
     <string name="hint_split">Draw a line across the room</string>
     <string name="confirm_split">Split here</string>

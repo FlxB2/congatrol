@@ -50,6 +50,12 @@ congatrol/
   It is declared in the manifest and asked for in `MainActivity` at launch, except for the invented
   robot, where the dialog would only be in the way of the end-to-end flows. Widgets and the app
   share the grant. If the robot "cannot be reached" on a new Android release, check this first.
+- A robot may hold a new map until the user accepts or rejects it (`PendingMapChangeHandlingCapability`:
+  `GET` → `{"pending": bool}`, `PUT {"action": "accept" | "reject"}`) and, while it does, has no rooms:
+  the map has only floor and wall layers and `MapSegmentationCapability` is empty. Without rooms the
+  pencil and Rooms mode stay hidden, so `RobotSnapshot.mapChangePending` is read whenever the map is,
+  and the Map tab then shows a card with the two answers. The invented robot can be started in that
+  state (`DemoRobotApi(mapChangePending = true)`).
 - The app shows what the robot reports and nothing else: no guessing ahead at the state a command
   will lead to.
 - Parsing is pure and tested: `parseAttributes` (`data/RobotState.kt`) and `parseMap`
