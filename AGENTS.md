@@ -55,7 +55,10 @@ congatrol/
   the map has only floor and wall layers and `MapSegmentationCapability` is empty. Without rooms the
   pencil and Rooms mode stay hidden, so `RobotSnapshot.mapChangePending` is read whenever the map is,
   and the Map tab then shows a card with the two answers. The invented robot can be started in that
-  state (`DemoRobotApi(mapChangePending = true)`).
+  state (`DemoRobotApi(mapChangePending = true)`). On a Conga the pending map is the firmware's
+  "waiting to be saved" map (`DEVICE_MAPID_PUSH_HAS_WAITING_BE_SAVED`): it is not kept until accepted,
+  so a robot nobody answers "loses its map" run after run (Congatudo issues #8 and #169), and accepting
+  a run that missed rooms keeps the map without them.
 - The app shows what the robot reports and nothing else: no guessing ahead at the state a command
   will lead to.
 - Parsing is pure and tested: `parseAttributes` (`data/RobotState.kt`) and `parseMap`

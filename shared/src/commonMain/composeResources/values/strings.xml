@@ -53,7 +53,7 @@
     <string name="map_description">Map. Rooms: %1$s</string>
     <string name="map_edit_rooms">Edit rooms</string>
     <string name="map_change_title">The robot has a new map</string>
-    <string name="map_change_body">It is waiting for you to accept or reject it. Until you do, it may show no rooms, and they cannot be picked or edited.</string>
+    <string name="map_change_body">The robot only keeps a new map once you accept it, and until you answer it may show no rooms. Accept it after a run through the whole home; reject it to go back to the map it had.</string>
     <string name="map_change_accept">Accept</string>
     <string name="map_change_reject">Reject</string>
     <string name="hint_edit">Tap a room, or two to join them</string>
