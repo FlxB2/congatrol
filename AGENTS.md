@@ -45,6 +45,11 @@ congatrol/
   answer, is shown. Polling stays, because Congatudo holds its pushes back to one a second and was
   measured to push later than it answers. A command only returns once the robot has carried it
   out — a stop took fifteen seconds on a Conga — hence the long timeout on `put`.
+- Android 17 (API 37) blocks an app that targets it from the local network — connections just
+  time out — unless it holds the runtime permission `ACCESS_LOCAL_NETWORK` (group NEARBY_DEVICES).
+  It is declared in the manifest and asked for in `MainActivity` at launch, except for the invented
+  robot, where the dialog would only be in the way of the end-to-end flows. Widgets and the app
+  share the grant. If the robot "cannot be reached" on a new Android release, check this first.
 - The app shows what the robot reports and nothing else: no guessing ahead at the state a command
   will lead to.
 - Parsing is pure and tested: `parseAttributes` (`data/RobotState.kt`) and `parseMap`

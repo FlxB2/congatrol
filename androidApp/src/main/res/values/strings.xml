@@ -11,4 +11,5 @@
     <string name="widget_starting">Starting…</string>
     <string name="widget_clean_room">Clean %1$s</string>
     <string name="widget_battery_unknown">–</string>
+    <string name="local_network_denied">Congatrol cannot reach the robot without access to devices on your network. Allow it under Settings › Apps › Congatrol › Permissions.</string>
 </resources>
