@@ -6,6 +6,7 @@
     <string name="tab_robot">Robot</string>
 
     <string name="action_start">Start cleaning</string>
+    <string name="action_starting">Starting…</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Resume</string>
 
@@ -36,6 +37,7 @@
     <string name="widget_no_address">Not set up</string>
     <string name="widget_unreachable">No answer</string>
 
+    <string name="clean_everything">Clean everything</string>
     <string name="command_failed">The robot did not take that.</string>
 
     <string name="map_empty">The robot has no map yet. It draws one on its first run.</string>

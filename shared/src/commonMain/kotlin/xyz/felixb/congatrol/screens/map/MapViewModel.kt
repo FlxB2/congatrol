@@ -289,6 +289,9 @@ class MapViewModel(
     /** Turns the new map down; the robot goes on with the one it had. */
     fun onRejectMapChange() = command { repository.rejectMapChange() }
 
+    /** Lets go of the paused run and cleans the whole flat instead. */
+    fun onCleanEverything() = command { repository.cleanEverything() }
+
     fun onStop() = command { repository.stop() }
 
     fun onDock() = command { repository.dock() }

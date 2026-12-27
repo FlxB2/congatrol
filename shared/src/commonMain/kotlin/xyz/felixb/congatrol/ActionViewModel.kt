@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import xyz.felixb.congatrol.data.Connection
@@ -18,6 +18,9 @@ sealed interface ActionUiState {
 
     data object Start : ActionUiState
 
+    /** Told to start, and not off yet. */
+    data object Starting : ActionUiState
+
     data object Pause : ActionUiState
 
     data object Resume : ActionUiState
@@ -28,23 +31,25 @@ class ActionViewModel(
     private val repository: RobotRepository,
 ) : ViewModel() {
     val state: StateFlow<ActionUiState> =
-        repository.connection
-            .map { connection ->
-                when ((connection as? Connection.Connected)?.robot?.state?.status) {
-                    null, RobotStatus.ManualControl -> ActionUiState.Unavailable
-                    RobotStatus.Cleaning, RobotStatus.Returning, RobotStatus.Moving -> ActionUiState.Pause
-                    RobotStatus.Paused -> ActionUiState.Resume
-                    else -> ActionUiState.Start
-                }
-                // The upstream asks the robot every two seconds, so it only runs while somebody looks.
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), ActionUiState.Unavailable)
+        combine(repository.connection, repository.starting) { connection, starting ->
+            val status = (connection as? Connection.Connected)?.robot?.state?.status
+            when {
+                status == null || status == RobotStatus.ManualControl -> ActionUiState.Unavailable
+                starting -> ActionUiState.Starting
+                status == RobotStatus.Cleaning || status == RobotStatus.Returning || status == RobotStatus.Moving -> ActionUiState.Pause
+                status == RobotStatus.Paused -> ActionUiState.Resume
+                else -> ActionUiState.Start
+            }
+            // The upstream asks the robot every two seconds, so it only runs while somebody looks.
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), ActionUiState.Unavailable)
 
     fun onClick() {
         viewModelScope.launch {
             when (state.value) {
-                ActionUiState.Start, ActionUiState.Resume -> repository.start()
+                ActionUiState.Start -> repository.cleanEverything()
+                ActionUiState.Resume -> repository.start()
                 ActionUiState.Pause -> repository.pause()
-                ActionUiState.Unavailable -> Unit
+                ActionUiState.Unavailable, ActionUiState.Starting -> Unit
             }
         }
     }

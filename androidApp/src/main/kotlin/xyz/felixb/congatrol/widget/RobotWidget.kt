@@ -11,6 +11,11 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -149,11 +154,45 @@ class StartAction : ActionCallback {
         parameters: ActionParameters,
     ) {
         RobotWidget.showPending(context, context.getString(R.string.widget_starting))
-        val taken = widgetStart()
-        // The robot takes a moment to say that it is off; asked at once it is still docked.
-        if (taken) delay(SETTLE_MILLIS)
+        when (widgetStart()) {
+            WidgetStart.TakesLonger -> {
+                // The worker takes the caption away again.
+                WorkManager
+                    .getInstance(context)
+                    .enqueueUniqueWork(
+                        "clean-everything",
+                        ExistingWorkPolicy.KEEP,
+                        OneTimeWorkRequestBuilder<CleanEverythingWorker>().build(),
+                    )
+                return
+            }
+            // The robot takes a moment to say that it is off; asked at once it is still docked.
+            WidgetStart.Taken -> delay(SETTLE_MILLIS)
+            WidgetStart.Failed -> Unit
+        }
         RobotWidget.updateAll(context)
         RobotWidget.showPending(context, null)
+    }
+}
+
+/**
+ * Stops the robot and sets it off to clean everything. A Conga takes some fifteen seconds to stop,
+ * and the broadcast a button arrives in is only good for ten.
+ */
+class CleanEverythingWorker(
+    context: Context,
+    parameters: WorkerParameters,
+) : CoroutineWorker(context, parameters) {
+    override suspend fun doWork(): Result {
+        RobotWidget.showPending(applicationContext, applicationContext.getString(R.string.widget_starting))
+        try {
+            if (widgetCleanEverything()) delay(SETTLE_MILLIS)
+            RobotWidget.updateAll(applicationContext)
+        } finally {
+            RobotWidget.showPending(applicationContext, null)
+        }
+        // Never tried again: a robot that sets off long after the button was pressed is a surprise.
+        return Result.success()
     }
 }
 

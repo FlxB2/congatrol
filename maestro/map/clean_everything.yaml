@@ -1,0 +1,27 @@
+# A paused run can be dropped for one of the whole flat; the round button would only resume it.
+appId: ${APP_ID}
+---
+- runFlow: ../common/launch_demo.yaml
+- tapOn:
+    id: "tab_action"
+- extendedWaitUntil:
+    visible:
+      id: "status"
+      text: "Cleaning"
+    timeout: 10000
+- tapOn:
+    id: "tab_action"
+- extendedWaitUntil:
+    visible:
+      id: "status"
+      text: "Paused"
+    timeout: 10000
+- runFlow: ../common/reveal_controls.yaml
+- tapOn:
+    id: "clean_everything"
+- runFlow: ../common/reveal_status.yaml
+- extendedWaitUntil:
+    visible:
+      id: "status"
+      text: "Cleaning"
+    timeout: 10000

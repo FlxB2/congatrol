@@ -104,6 +104,9 @@ not optional:
   not `%%`.
 
 The round button beside the tab bar is `ActionViewModel`: start, pause or resume, from anywhere.
+Start is `RobotRepository.cleanEverything`, not a bare `start`: a Conga goes on with the rooms it was
+last sent to unless it is stopped first or starts from the dock. Resume is the bare one, and while
+the robot is paused the Map tab offers "Clean everything" besides.
 
 ## Look
 

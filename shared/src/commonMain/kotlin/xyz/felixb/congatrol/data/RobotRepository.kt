@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -116,6 +117,11 @@ class RobotRepository(
 
     /** How many of the coming readings fetch the map whether or not the robot moves. */
     private val mapDue = MutableStateFlow(0)
+
+    private val currentlyStarting = MutableStateFlow(false)
+
+    /** Whether [cleanEverything] is under way, which takes a while where the robot has to be stopped first. */
+    val starting: StateFlow<Boolean> = currentlyStarting
 
     /** The robot's address as a URL without a trailing slash, or empty while there is none. */
     val address: StateFlow<String> = currentAddress
@@ -368,7 +374,33 @@ class RobotRepository(
 
     // --- Commands ---------------------------------------------------------------------------
 
+    /** Goes on with whatever the robot was last told to clean; for a new run there is [cleanEverything]. */
     suspend fun start(): Result<Unit> = basic("start")
+
+    /**
+     * Cleans the whole flat, whatever was cleaned before. A Conga keeps the rooms it was last sent
+     * to as its cleaning plan, and Congatudo only puts all rooms back into it on a stop, or on a
+     * start from the dock. Anywhere else a bare start cleans those same rooms again, so the robot
+     * is stopped first; should it not take that, it is not started either.
+     *
+     * Carried through even when the caller goes away, so as not to leave the robot stopped halfway.
+     */
+    suspend fun cleanEverything(): Result<Unit> {
+        if (!currentlyStarting.compareAndSet(expect = false, update = true)) return Result.success(Unit)
+        return scope
+            .async {
+                try {
+                    val status = readState()?.status
+                    when (status) {
+                        null -> Result.failure(IllegalStateException("no answer from the robot"))
+                        RobotStatus.Docked -> start()
+                        else -> stop().fold(onSuccess = { start() }, onFailure = { Result.failure(it) })
+                    }
+                } finally {
+                    currentlyStarting.value = false
+                }
+            }.await()
+    }
 
     suspend fun pause(): Result<Unit> = basic("pause")
 

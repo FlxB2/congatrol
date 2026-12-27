@@ -67,6 +67,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import congatrol.shared.generated.resources.Res
 import congatrol.shared.generated.resources.battery
 import congatrol.shared.generated.resources.battery_charging
+import congatrol.shared.generated.resources.clean_everything
 import congatrol.shared.generated.resources.command_failed
 import congatrol.shared.generated.resources.confirm_go_to
 import congatrol.shared.generated.resources.confirm_room
@@ -127,6 +128,7 @@ import xyz.felixb.congatrol.components.Motion
 import xyz.felixb.congatrol.components.appear
 import xyz.felixb.congatrol.components.congatrolSegmentedColors
 import xyz.felixb.congatrol.data.DemoRobotApi
+import xyz.felixb.congatrol.data.RobotStatus
 import xyz.felixb.congatrol.screens.common.DisconnectedContent
 import xyz.felixb.congatrol.screens.common.label
 import xyz.felixb.congatrol.theme.CongatrolBackground
@@ -155,6 +157,7 @@ fun MapScreen(
                     onRename = viewModel::onRenameRoom,
                 )
             },
+        onCleanEverything = viewModel::onCleanEverything,
         onStop = viewModel::onStop,
         onDock = viewModel::onDock,
         onFan = viewModel::onFan,
@@ -187,6 +190,7 @@ fun MapScreenContent(
     onDraw: (from: Offset, to: Offset) -> Unit,
     onConfirm: () -> Unit,
     roomActions: RoomActions,
+    onCleanEverything: () -> Unit,
     onStop: () -> Unit,
     onDock: () -> Unit,
     onFan: (String) -> Unit,
@@ -239,6 +243,12 @@ fun MapScreenContent(
                         OutlinedButton(onClick = onDock, enabled = state.canDock, modifier = Modifier.weight(1f).testTag("dock")) {
                             Icon(painterResource(Res.drawable.ic_dock), contentDescription = null, modifier = Modifier.size(18.dp))
                             Text(stringResource(Res.string.dock), modifier = Modifier.padding(start = 8.dp), maxLines = 1)
+                        }
+                    }
+                    // The round button resumes a paused run, which may be of one room only.
+                    AnimatedVisibility(visible = state.status == RobotStatus.Paused, enter = NoticeEnter, exit = NoticeExit) {
+                        OutlinedButton(onClick = onCleanEverything, modifier = Modifier.fillMaxWidth().testTag("clean_everything")) {
+                            Text(stringResource(Res.string.clean_everything), maxLines = 1)
                         }
                     }
                     if (state.fanPresets.isNotEmpty()) {
@@ -704,6 +714,7 @@ internal fun MapScreenContentPreview() {
                 onDraw = { _, _ -> },
                 onConfirm = {},
                 roomActions = RoomActions(),
+                onCleanEverything = {},
                 onStop = {},
                 onDock = {},
                 onFan = {},
@@ -729,6 +740,7 @@ internal fun MapScreenMapChangePreview() {
                 onDraw = { _, _ -> },
                 onConfirm = {},
                 roomActions = RoomActions(),
+                onCleanEverything = {},
                 onStop = {},
                 onDock = {},
                 onFan = {},

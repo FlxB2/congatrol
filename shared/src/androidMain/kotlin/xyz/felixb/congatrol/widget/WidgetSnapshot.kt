@@ -13,6 +13,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getString
 import org.koin.mp.KoinPlatform
 import xyz.felixb.congatrol.data.RobotRepository
+import xyz.felixb.congatrol.data.RobotStatus
 import xyz.felixb.congatrol.data.namedRooms
 import xyz.felixb.congatrol.screens.common.label
 
@@ -64,11 +65,38 @@ suspend fun widgetSnapshot(): WidgetSnapshot =
         )
     }
 
-/** Sets the robot off, or on again after a pause. Whether it took that. */
-suspend fun widgetStart(): Boolean {
-    val repository = KoinPlatform.getKoin().get<RobotRepository>()
-    return withTimeoutOrNull(ANSWER_MILLIS) { repository.start().isSuccess } ?: false
+/** What came of the start button. */
+enum class WidgetStart {
+    /** The robot is off. */
+    Taken,
+
+    /** The robot did not answer, or did not take it. */
+    Failed,
+
+    /** The robot has to be stopped first, which outlasts a broadcast: [widgetCleanEverything] does it. */
+    TakesLonger,
 }
+
+/** Sets the robot off, or on again after a pause. */
+suspend fun widgetStart(): WidgetStart {
+    val repository = KoinPlatform.getKoin().get<RobotRepository>()
+    return withTimeoutOrNull(ANSWER_MILLIS) {
+        when (repository.readState()?.status) {
+            null -> WidgetStart.Failed
+            RobotStatus.Idle, RobotStatus.Error, RobotStatus.Unknown -> WidgetStart.TakesLonger
+            // From the dock a start is of everything; a run paused or under way is gone on with.
+            else -> if (repository.start().isSuccess) WidgetStart.Taken else WidgetStart.Failed
+        }
+    } ?: WidgetStart.Failed
+}
+
+/** Cleans the whole flat, however long the robot takes to get going. Whether it took that. */
+suspend fun widgetCleanEverything(): Boolean =
+    KoinPlatform
+        .getKoin()
+        .get<RobotRepository>()
+        .cleanEverything()
+        .isSuccess
 
 /** Sends the robot to clean the room [id]. Whether it took that. */
 suspend fun widgetCleanRoom(id: String): Boolean {

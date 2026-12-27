@@ -30,6 +30,7 @@ import congatrol.shared.generated.resources.Res
 import congatrol.shared.generated.resources.action_pause
 import congatrol.shared.generated.resources.action_resume
 import congatrol.shared.generated.resources.action_start
+import congatrol.shared.generated.resources.action_starting
 import congatrol.shared.generated.resources.ic_pause
 import congatrol.shared.generated.resources.ic_play
 import congatrol.shared.generated.resources.ic_tab_drive
@@ -175,13 +176,14 @@ private fun robotAction(): TabBarAction {
         when (state) {
             ActionUiState.Pause -> Res.string.action_pause to Res.drawable.ic_pause
             ActionUiState.Resume -> Res.string.action_resume to Res.drawable.ic_play
+            ActionUiState.Starting -> Res.string.action_starting to Res.drawable.ic_play
             ActionUiState.Start, ActionUiState.Unavailable -> Res.string.action_start to Res.drawable.ic_play
         }
     return TabBarAction(
         key = "action",
         label = stringResource(label),
         icon = icon,
-        enabled = state != ActionUiState.Unavailable,
+        enabled = state != ActionUiState.Unavailable && state != ActionUiState.Starting,
         onClick = viewModel::onClick,
         // Pause is what the button offers while the robot is at work.
         active = state == ActionUiState.Pause,
